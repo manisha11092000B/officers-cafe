@@ -1,3 +1,4 @@
+// 
 import React, { useState } from "react";
 import "./App.css";
 import menuData from "./MenuData";
@@ -10,14 +11,12 @@ function App() {
   const [selectedSize, setSelectedSize] = useState("");
   const [cart, setCart] = useState([]);
 
-  // Category Change
   const handleCategoryChange = (e) => {
     setCategory(e.target.value);
     setSelectedItem("");
     setSelectedSize("");
   };
 
-  // Add Item To Cart
   const addToCart = () => {
     if (!category || !selectedItem) {
       alert("Please select category and item");
@@ -42,19 +41,38 @@ function App() {
       item: selectedItem,
       size: selectedSize,
       price: itemPrice,
+      quantity: 1,
     };
 
     setCart([...cart, newItem]);
-
-    // Reset selection
     setSelectedItem("");
     setSelectedSize("");
   };
 
-  // Calculate Total
-  const totalPrice = cart.reduce((total, item) => total + item.price, 0);
+  const increaseQty = (index) => {
+    const updatedCart = [...cart];
+    updatedCart[index].quantity += 1;
+    setCart(updatedCart);
+  };
 
-  // Send WhatsApp Order
+  const decreaseQty = (index) => {
+    const updatedCart = [...cart];
+    if (updatedCart[index].quantity > 1) {
+      updatedCart[index].quantity -= 1;
+      setCart(updatedCart);
+    }
+  };
+
+  const removeItem = (index) => {
+    const updatedCart = cart.filter((_, i) => i !== index);
+    setCart(updatedCart);
+  };
+
+  const totalPrice = cart.reduce(
+    (total, item) => total + item.price * item.quantity,
+    0
+  );
+
   const sendOrder = () => {
     if (!tableNumber || !guestName || cart.length === 0) {
       alert("Please fill all details and add items");
@@ -64,21 +82,23 @@ function App() {
     const itemsList = cart
       .map(
         (item) =>
-          `${item.item} ${item.size ? `(${item.size})` : ""} - ₹${item.price}`
+          `${item.item} ${item.size ? `(${item.size})` : ""} x${
+            item.quantity
+          } - ₹${item.price * item.quantity}`
       )
       .join("\n");
 
     const message =
-      `🍽 New Order\n\n` +
+      `🍽 *New Order*\n\n` +
       `🏷 Table: ${tableNumber}\n` +
       `👤 Guest: ${guestName}\n\n` +
       `${itemsList}\n\n` +
-      `💰 Total: ₹${totalPrice}`;
+      `💰 *Total: ₹${totalPrice}*`;
 
-    const phoneNumber = "918558776140";
+    const phoneNumber = "919970677368";
     const encodedMessage = encodeURIComponent(message);
 
-    window.open(`https://wa.me/${phoneNumber}?text=${encodedMessage}`);
+    window.location.href = `https://wa.me/${phoneNumber}?text=${encodedMessage}`;
   };
 
   return (
@@ -86,24 +106,21 @@ function App() {
       <h1 className="cafe-title">Officer's Café</h1>
 
       <div className="card">
-        <h2>🍽 Restaurant Order System</h2>
+        <h2>Restaurant Order System</h2>
 
-        {/* Table Selection */}
+        {/* Table */}
         <label>Table Number</label>
         <select
           value={tableNumber}
           onChange={(e) => setTableNumber(e.target.value)}
         >
           <option value="">-- Select Table --</option>
-          <option value="Table 1">Table 1</option>
-          <option value="Table 2">Table 2</option>
-          <option value="Table 3">Table 3</option>
-          <option value="Table 4">Table 4</option>
-          <option value="Table 5">Table 5</option>
-          <option value="Table 6">Table 6</option>
+          {[1, 2, 3, 4, 5, 6].map((num) => (
+            <option key={num}>Table {num}</option>
+          ))}
         </select>
 
-        {/* Guest Name */}
+        {/* Guest */}
         <label>Guest Name</label>
         <input
           type="text"
@@ -121,7 +138,7 @@ function App() {
           ))}
         </select>
 
-        {/* Item Dropdown */}
+        {/* Item with Price */}
         {category && (
           <>
             <label>Select Item</label>
@@ -130,14 +147,29 @@ function App() {
               onChange={(e) => setSelectedItem(e.target.value)}
             >
               <option value="">-- Select Item --</option>
-              {Object.keys(menuData[category]).map((item) => (
-                <option key={item}>{item}</option>
-              ))}
+
+              {Object.keys(menuData[category]).map((item) => {
+                const itemData = menuData[category][item];
+
+                if (itemData.price) {
+                  return (
+                    <option key={item} value={item}>
+                      {item} - ₹{itemData.price}
+                    </option>
+                  );
+                }
+
+                return (
+                  <option key={item} value={item}>
+                    {item} (Half ₹{itemData.half} | Full ₹{itemData.full})
+                  </option>
+                );
+              })}
             </select>
           </>
         )}
 
-        {/* Half / Full Option */}
+        {/* Size */}
         {selectedItem &&
           menuData[category][selectedItem].half && (
             <>
@@ -153,17 +185,37 @@ function App() {
             </>
           )}
 
-        <button onClick={addToCart}>Add Item</button>
+        <button className="btn-add" onClick={addToCart}>
+          Add Item
+        </button>
 
-        {/* Cart Summary */}
+        {/* Cart */}
         {cart.length > 0 && (
           <div className="cart">
             <h3>Order Summary</h3>
 
             {cart.map((item, index) => (
-              <div key={index}>
-                {item.item}{" "}
-                {item.size && `(${item.size})`} - ₹{item.price}
+              <div key={index} className="cart-item">
+                <div>
+                  {item.item} {item.size && `(${item.size})`}
+                </div>
+
+                <div className="qty-controls">
+                  <button onClick={() => decreaseQty(index)}>-</button>
+                  <span>{item.quantity}</span>
+                  <button onClick={() => increaseQty(index)}>+</button>
+                </div>
+
+                <div>
+                  ₹{item.price * item.quantity}
+                </div>
+
+                <button
+                  className="remove-btn"
+                  onClick={() => removeItem(index)}
+                >
+                  ❌
+                </button>
               </div>
             ))}
 
@@ -171,7 +223,9 @@ function App() {
           </div>
         )}
 
-        <button onClick={sendOrder}>Submit Order</button>
+        <button className="btn-submit" onClick={sendOrder}>
+          Submit Order
+        </button>
       </div>
     </div>
   );
